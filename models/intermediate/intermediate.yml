@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: int_order_lines
+    description: "One row per item per order. Exact duplicates removed, repeated pairs merged, quantity 99 flagged."
+  - name: int_orders
+    description: "One row per order, with tip stored once and line totals rolled up."
+    columns:
+      - name: order_id
+        description: >
+          Must be unique. int_orders joins line totals back to orders; if an
+          order appeared twice here, its tip and net_amount would be counted
+          twice in fct_orders.
+        tests:
+          - unique
+          - not_null
+  - name: int_driver_service_city
+    description: "Main city each driver delivers in, taken from orders instead of the region column."

@@ -1,0 +1,25 @@
+name: 'metroeats'
+version: '1.0.0'
+profile: 'default'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# Staging and intermediate are views: they only reshape data on the way to the marts.
+# Marts are tables, because they are what analysts query.
+models:
+  metroeats:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

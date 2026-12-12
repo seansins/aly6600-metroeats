@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: "One row per line of the raw export. Casing of payment_method and order_status cleaned. Duplicates kept for the intermediate layer to handle."
+    columns:
+      - name: order_status
+        description: >
+          Raw data has 5 spellings of 2 statuses (delivered, Delivered, DELIVERED...).
+          After LOWER(TRIM()) only 'delivered' and 'cancelled' should be left. If a new
+          spelling slips through, every revenue query that filters on
+          order_status = 'delivered' would silently drop those orders.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['delivered', 'cancelled']
+
+  - name: stg_customers
+    description: "One row per customer."
+    columns:
+      - name: customer_id
+        description: >
+          Natural key of the customer and the unique_key of snap_customers.
+          If it repeats, the snapshot cannot tell which row is the current
+          version, and dim_customer would get two current rows for one person.
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_restaurants
+    description: "One row per restaurant. Duplicate entries 41 and 42 removed."
+
+  - name: stg_menu_items
+    description: "One row per menu item. Category taken from the menu, not the order export."
+
+  - name: stg_drivers
+    description: "One row per driver."
