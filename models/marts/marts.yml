@@ -1,0 +1,119 @@
+version: 2
+
+models:
+  - name: dim_customer
+    description: "Customer dimension. Type 2 on city, state, zip and loyalty_tier; Type 1 on name, email and phone; Type 0 on signup_date."
+    columns:
+      - name: customer_key
+        description: >
+          Surrogate key, one per customer version. Must be unique: both fact
+          tables join here, and a repeated key would fan out every order of that
+          customer, doubling their net_amount and tip_amount in any rollup.
+        tests:
+          - unique
+          - not_null
+      - name: is_current
+        description: >
+          'Y' for the version that is valid today, 'N' for closed versions.
+          Reports that want today's city filter on is_current = 'Y'. Any other
+          value would make that filter drop the customer completely.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Y', 'N']
+
+  - name: dim_restaurant
+    description: "Restaurant dimension, one row per real restaurant."
+    columns:
+      - name: restaurant_key
+        description: >
+          Surrogate key. A duplicate here would double the revenue and
+          commission of that restaurant in every cuisine or restaurant report,
+          the same way restaurants 41 and 42 would have inflated the
+          restaurant count in Milestone 1.
+        tests:
+          - unique
+          - not_null
+
+  - name: dim_menu_item
+    description: "Menu item dimension with restaurant name and cuisine flattened in."
+    columns:
+      - name: item_key
+        description: "Surrogate key. Must be unique so each order line matches one item and units sold are not counted twice."
+        tests:
+          - unique
+          - not_null
+
+  - name: dim_driver
+    description: "Driver dimension with the real service city next to the source region."
+    columns:
+      - name: driver_key
+        description: "Surrogate key. Must be unique so each order is credited to one driver in workload reports."
+        tests:
+          - unique
+          - not_null
+
+  - name: dim_date
+    description: "Date dimension built from order dates."
+    columns:
+      - name: date_key
+        description: "YYYYMMDD key. A repeated date would double every order on that day in monthly trend charts."
+        tests:
+          - unique
+          - not_null
+
+  - name: fct_order_items
+    description: "Line-level fact. One row per menu item per order."
+    columns:
+      - name: customer_key
+        description: >
+          Points to the customer version valid on the order date. NULL would
+          mean the date-range join found no version (for example a gap between
+          effective_date and expiration_date), and that line would disappear
+          from every city or loyalty tier report.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: item_key
+        description: >
+          Every line must point to a real menu item. A broken key would drop
+          the line from category reports while it still counts in total revenue,
+          so the category breakdown would not add up to the total.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_menu_item')
+                field: item_key
+      - name: restaurant_key
+        description: "Every line must belong to a restaurant, otherwise its commission is lost."
+        tests:
+          - not_null
+
+  - name: fct_orders
+    description: "Order-level fact. One row per order. Holds tip, which belongs to the order and not the item."
+    columns:
+      - name: order_id
+        description: >
+          Degenerate dimension and the grain of this table. If an order showed
+          up twice, its tip would be summed twice, which is the exact error
+          from Milestone 2 Q3 where the tip rate looked like 11% instead of 5.9%.
+        tests:
+          - unique
+          - not_null
+      - name: order_status
+        description: "Only 'delivered' or 'cancelled'. Revenue queries filter on 'delivered', so any other value would be silently dropped."
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['delivered', 'cancelled']
+      - name: customer_key
+        description: "Same date-range join as fct_order_items. Must match a customer version."
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key

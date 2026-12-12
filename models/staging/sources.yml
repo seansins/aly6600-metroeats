@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: final_project
+    description: "MetroEats raw tables, loaded from CSV in Milestone 1."
+    database: aly-6600-509318
+    schema: final_project
+    tables:
+      - name: fp_orders
+        description: "Wide order export. One row per item line, with customer, restaurant and item details copied onto every line."
+      - name: fp_customers
+      - name: fp_restaurants
+      - name: fp_menu_items
+      - name: fp_drivers
