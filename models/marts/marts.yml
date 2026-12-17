@@ -111,7 +111,7 @@ models:
               arguments:
                 values: ['delivered', 'cancelled']
       - name: customer_key
-        description: "Same date-range join as fct_order_items. Must match a customer version."
+        description: "Points to the customer version valid on the order date. If it does not match a row in dim_customer, that order and its tip would drop out of every city or loyalty tier report."
         tests:
           - relationships:
               arguments:
