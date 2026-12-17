@@ -1,7 +1,8 @@
 # MetroEats Analytics Pipeline
 
 ALY 6600 Final Project, Milestone 4
-Author: Weixiang Cai
+
+Weixiang Cai
 
 ## Project overview
 
